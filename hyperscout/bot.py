@@ -3,10 +3,11 @@ import asyncio
 import discord
 from discord.ext import commands
 
-from hyperscout.database import replace_installed_guilds
+from hyperscout.database import delete_guild, replace_installed_guilds
 from hyperscout.tracing import get_tracer
 
 tracer = get_tracer(__name__)
+
 
 class HyperscoutBot(commands.Bot):
     def __init__(self, command_prefix, intents):
@@ -36,7 +37,12 @@ class HyperscoutBot(commands.Bot):
         await self._sync_installed_guilds()
 
     async def on_guild_remove(self, guild: discord.Guild):
-        await self._sync_installed_guilds()
+        with tracer.start_as_current_span("guild_remove") as span:
+            span.set_attribute("guild.id", guild.id)
+            span.set_attribute("guild.name", guild.name)
+            await delete_guild(str(guild.id))
+            await self._sync_installed_guilds()
+            span.set_attribute("result", "success")
 
     async def on_guild_available(self, guild: discord.Guild):
         if self.is_ready():
