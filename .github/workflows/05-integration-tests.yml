@@ -1,4 +1,4 @@
-name: Run integration tests
+name: Run tests and build container
 
 on:
   push:
@@ -10,6 +10,23 @@ permissions:
   contents: read
 
 jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+
+      - name: Run Python tests
+        run: uv run --locked python -m unittest discover -s tests -v
+
   container-build:
     runs-on: ubuntu-latest
 
