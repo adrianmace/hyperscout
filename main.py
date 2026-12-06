@@ -1,12 +1,13 @@
+import asyncio
 import os
 import sys
-import asyncio
+
 import discord
 
-from hyperscout.database import initialize_database, migrate_schema
 from hyperscout.bot import HyperscoutBot
 from hyperscout.cli import cli
-from hyperscout.tracing import setup_tracing, get_tracer
+from hyperscout.database import initialize_database, migrate_schema
+from hyperscout.tracing import get_tracer, setup_tracing
 
 # Configure tracing
 setup_tracing()
@@ -45,7 +46,7 @@ async def start_bot():
     except discord.errors.LoginFailure as e:
         with tracer.start_as_current_span("login_failure") as span:
             span.record_exception(e)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - Record unexpected startup failures before shutting down.
         with tracer.start_as_current_span("unexpected_error") as span:
             span.record_exception(e)
     finally:

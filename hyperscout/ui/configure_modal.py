@@ -1,4 +1,5 @@
 import discord
+
 from hyperscout.database import configure_guild
 from hyperscout.tracing import get_tracer
 
@@ -47,22 +48,24 @@ class ConfigureModal(discord.ui.Modal, title='Configure Hyperscout'):
         assert isinstance(self.spam_protection.component, discord.ui.Select)
         assert isinstance(self.delete_after.component, discord.ui.Select)
 
-        destination_channel_id = int(self.destination_channel.component.values[0].id)
+        guild = interaction.guild
+        assert guild is not None
+        destination_channel_id = self.destination_channel.component.values[0].id
         spam_protection_minutes = int(self.spam_protection.component.values[0])
         delete_after_minutes = int(self.delete_after.component.values[0])
 
         with tracer.start_as_current_span("guild_configured") as span:
-            span.set_attribute("guild.id", interaction.guild.id)
-            span.set_attribute("guild.name", interaction.guild.name)
+            span.set_attribute("guild.id", guild.id)
+            span.set_attribute("guild.name", guild.name)
             span.set_attribute("destination_channel.id", destination_channel_id)
             span.set_attribute("spam_protection.minutes", spam_protection_minutes)
             span.set_attribute("delete_after.minutes", delete_after_minutes)
 
             await configure_guild(
-                interaction.guild.id,
-                destination_channel_id,
+                str(guild.id),
+                str(destination_channel_id),
                 spam_protection_minutes,
                 delete_after_minutes
             )
 
-        await interaction.response.send_message(f"Successfully configured the bot.", ephemeral=True)
+        await interaction.response.send_message("Successfully configured the bot.", ephemeral=True)

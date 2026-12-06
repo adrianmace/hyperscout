@@ -1,8 +1,10 @@
-import discord
 import random
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
+import discord
 from discord.ext import commands
+
 from hyperscout.database import get_guild_by_id
 from hyperscout.tracing import get_tracer
 
@@ -23,10 +25,12 @@ class VoiceEventsCog(commands.Cog):
         return was_in_joinable_state and is_in_valid_channel
 
     async def send_join_message(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState):
+        channel = after.channel
+        assert channel is not None
         with tracer.start_as_current_span("send_join_message") as span:
             span.set_attribute("guild.id", member.guild.id)
             span.set_attribute("member.id", member.id)
-            span.set_attribute("channel.id", after.channel.id)
+            span.set_attribute("channel.id", channel.id)
 
             guild_config = await get_guild_by_id(member.guild.id)
             if not guild_config:
@@ -39,8 +43,8 @@ class VoiceEventsCog(commands.Cog):
 
             # Spam protection
             if spam_protection_minutes > 0:
-                spam_protection_delta = datetime.now(timezone.utc) - timedelta(minutes=spam_protection_minutes)
-                pattern = re.compile(f"^{re.escape(member.display_name)}.*{re.escape(after.channel.name)}!$")
+                spam_protection_delta = datetime.now(UTC) - timedelta(minutes=spam_protection_minutes)
+                pattern = re.compile(f"^{re.escape(member.display_name)}.*{re.escape(channel.name)}!$")
                 async for message in destination.history(after=spam_protection_delta):
                     if message.author == self.bot.user and pattern.match(message.content):
                         span.set_attribute("result", "skipped")
@@ -55,7 +59,7 @@ class VoiceEventsCog(commands.Cog):
                 "opened a portal and walked into"
             ]
             message_text = random.choice(messages)
-            final_message = f'{member.display_name} {message_text} {after.channel.name}!'
+            final_message = f'{member.display_name} {message_text} {channel.name}!'
 
             span.set_attribute("final_message", final_message)
             await destination.send(final_message, allowed_mentions=discord.AllowedMentions.none())
