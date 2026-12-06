@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import discord
 import pytest
@@ -9,6 +9,13 @@ from opentelemetry.trace import StatusCode
 
 from hyperscout import database
 from hyperscout.bot import HyperscoutBot
+from hyperscout.database import get_installed_guilds, initialize_database
+
+
+@pytest.fixture(autouse=True)
+async def activity_database(tmp_path, monkeypatch):
+    monkeypatch.setattr("hyperscout.database.DATABASE_PATH", tmp_path / "hyperscout.db")
+    await initialize_database()
 
 
 @pytest.fixture
@@ -49,11 +56,49 @@ async def test_records_guild_join():
     span.set_attribute.assert_any_call("guild.name", "Test guild")
 
 
-async def test_guild_remove_deletes_only_departing_guild_settings(
-    tmp_path, monkeypatch, span_exporter
-):
-    monkeypatch.setattr(database, "DATABASE_PATH", str(tmp_path / "hyperscout.db"))
-    await database.initialize_database()
+async def test_syncs_installed_guilds_from_gateway_cache():
+    first = MagicMock(spec=discord.Guild, id=101)
+    first.name = "First"
+    second = MagicMock(spec=discord.Guild, id=102)
+    second.name = "Second"
+    async with HyperscoutBot(command_prefix="!", intents=discord.Intents.none()) as bot:
+        with (
+            patch.object(HyperscoutBot, "guilds", new_callable=PropertyMock) as guilds,
+            patch.object(bot, "change_presence", new_callable=AsyncMock),
+            patch.object(bot, "is_ready", return_value=False) as ready,
+        ):
+            guilds.return_value = [first]
+            await bot.on_guild_available(first)
+            assert await get_installed_guilds() == []
+            await bot.on_ready()
+            assert await get_installed_guilds() == [(101, "First", None)]
+
+            guilds.return_value = [first, second]
+            await bot.on_guild_join(second)
+            assert await get_installed_guilds() == [
+                (101, "First", None),
+                (102, "Second", None),
+            ]
+
+            guilds.return_value = [second]
+            await bot.on_guild_remove(first)
+            assert await get_installed_guilds() == [(102, "Second", None)]
+
+            ready.return_value = True
+            second.name = None
+            await bot.on_guild_available(second)
+            assert await get_installed_guilds() == [(102, "Second", None)]
+
+            before = MagicMock(spec=discord.Guild, id=102)
+            before.name = "Second"
+            second.name = "Renamed"
+            await bot.on_guild_update(second, second)
+            assert await get_installed_guilds() == [(102, "Second", None)]
+            await bot.on_guild_update(before, second)
+            assert await get_installed_guilds() == [(102, "Renamed", None)]
+
+
+async def test_guild_remove_deletes_only_departing_guild_settings(span_exporter):
     await database.configure_guild("101", "201", 5, 1440)
     await database.configure_guild("102", "202", 15, 60)
 

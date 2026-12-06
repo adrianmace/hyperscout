@@ -2,12 +2,17 @@ import asyncio
 
 import click
 
-from .database import configure_guild, delete_guild, initialize_database
+from .database import (
+    configure_guild,
+    delete_guild,
+    get_installed_guilds,
+    initialize_database,
+)
 
 
 @click.group()
 def cli():
-    """A CLI for managing Hyperscout guild configurations."""
+    """Manage Hyperscout guild configurations and view bot activity."""
 
 @cli.command()
 @click.option('--guild-id', required=True, help='The Discord Guild ID.')
@@ -29,6 +34,24 @@ def delete(guild_id):
         await delete_guild(guild_id)
         click.echo(f"Guild configuration for guild '{guild_id}' has been deleted.")
     asyncio.run(main())
+
+
+@cli.command()
+def status():
+    """Show installed servers and last post times (UTC) from the database."""
+    async def main():
+        guilds = await get_installed_guilds()
+        if not guilds:
+            click.echo("No installed servers recorded in the database.")
+            return
+
+        for guild_id, name, last_post in guilds:
+            click.echo(
+                f"{name or 'Unknown server'} ({guild_id})  Last post: {last_post or 'Unknown'}"
+            )
+
+    asyncio.run(main())
+
 
 if __name__ == '__main__':
     cli()

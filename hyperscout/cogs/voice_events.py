@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import discord
 from discord.ext import commands
 
-from hyperscout.database import get_guild_by_id
+from hyperscout.database import get_guild_by_id, record_guild_post
 from hyperscout.tracing import get_tracer
 
 tracer = get_tracer(__name__)
@@ -62,8 +62,12 @@ class VoiceEventsCog(commands.Cog):
             final_message = f'{member.display_name} {message_text} {channel.name}!'
 
             span.set_attribute("final_message", final_message)
-            await destination.send(final_message, allowed_mentions=discord.AllowedMentions.none())
+            message = await destination.send(
+                final_message, allowed_mentions=discord.AllowedMentions.none()
+            )
             span.set_attribute("result", "sent")
+            if message.guild is not None:
+                await record_guild_post(message.guild.id, message.created_at)
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState):

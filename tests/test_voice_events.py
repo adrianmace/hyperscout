@@ -1,12 +1,21 @@
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
+import pytest
 
 from hyperscout.cogs.voice_events import VoiceEventsCog
 
 
 class TestVoiceEvents:
+    @pytest.fixture(autouse=True)
+    def mock_record_post(self, monkeypatch):
+        self.record_post = AsyncMock()
+        monkeypatch.setattr(
+            "hyperscout.cogs.voice_events.record_guild_post", self.record_post
+        )
+
     def setup_method(self):
         self.afk = SimpleNamespace(id=1)
         self.voice = SimpleNamespace(id=2, name="Voice (general)")
@@ -16,7 +25,12 @@ class TestVoiceEvents:
             display_name="Member [42]",
             guild=SimpleNamespace(id=101, afk_channel=self.afk),
         )
-        self.destination = MagicMock(send=AsyncMock())
+        self.posted_at = datetime(2026, 12, 6, tzinfo=UTC)
+        self.destination = MagicMock(
+            send=AsyncMock(
+                return_value=SimpleNamespace(guild=self.member.guild, created_at=self.posted_at)
+            )
+        )
         self.bot = SimpleNamespace(
             user=object(), fetch_channel=AsyncMock(return_value=self.destination)
         )
@@ -61,6 +75,7 @@ class TestVoiceEvents:
         message = "Member [42] joined Voice (general)!"
         for author, should_send in [(object(), True), (self.bot.user, False)]:
             self.destination.send.reset_mock()
+            self.record_post.reset_mock()
             self.destination.history.return_value.__aiter__.return_value = [
                 SimpleNamespace(author=author, content=message)
             ]
@@ -86,14 +101,16 @@ class TestVoiceEvents:
                 args, kwargs = self.destination.send.await_args
                 assert args == (message,)
                 assert kwargs["allowed_mentions"].to_dict() == {"parse": []}
+                self.record_post.assert_awaited_once_with(101, self.posted_at)
             else:
                 self.destination.send.assert_not_awaited()
+                self.record_post.assert_not_awaited()
 
 
 async def test_registered_cog_sends_without_reading_history_if_spam_protection_is_disabled():
     from hyperscout.cogs import voice_events
 
-    destination = MagicMock(send=AsyncMock())
+    destination = MagicMock(send=AsyncMock(return_value=SimpleNamespace(guild=None)))
     bot = SimpleNamespace(
         add_cog=AsyncMock(), fetch_channel=AsyncMock(return_value=destination)
     )
