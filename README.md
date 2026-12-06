@@ -29,3 +29,15 @@ docker run -d \
 1. Browse to [the installation page and add Hyperscout](https://discord.com/oauth2/authorize?client_id=1400445564264648796) to your server.
 2. Ensure that Hyperscout has appropriate server permissions to post messages in your intended destination channel.
 3. As the server owner, run the `/configure` slash command to configure the destination channel.
+
+## Checking server activity
+
+Run `uv run main.py status` with the same `HYPERSCOUT_DATABASE_PATH` used by the
+running bot. The command reads SQLite and works without a Discord token. In Docker, run
+`docker exec hyperscout python3 /app/main.py status`.
+
+The report lists server names, IDs, and last post times in UTC. The server list
+reflects the bot's most recent sync, which starts when it connects after the
+update. Last post times are recorded for voice notifications sent after the
+update and remain available after automatic message deletion. Servers with no
+recorded post show `Unknown`.

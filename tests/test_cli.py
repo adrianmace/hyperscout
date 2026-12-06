@@ -1,7 +1,9 @@
+import asyncio
 import runpy
 import sqlite3
 import warnings
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -12,6 +14,50 @@ from hyperscout.cli import cli
 
 
 class TestCli:
+    def test_status_reads_installations_and_posts_without_a_token(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "hyperscout.db")
+        monkeypatch.delenv("HYPERSCOUT_BOT_TOKEN", raising=False)
+        posted_at = datetime(2026, 12, 6, 1, 2, 3, tzinfo=UTC)
+
+        async def seed():
+            await database.initialize_database()
+            await database.replace_installed_guilds(
+                [(101, "Beta"), (102, "alpha"), (103, None)]
+            )
+            await database.configure_guild("999", "201", 5, 1440)
+            await database.record_guild_post(101, posted_at)
+            await database.record_guild_post(101, posted_at - timedelta(hours=1))
+            await database.record_guild_post(999, posted_at)
+
+        asyncio.run(seed())
+        with patch("discord.Client") as client:
+            result = CliRunner().invoke(cli, ["status"])
+        client.assert_not_called()
+        assert result.exit_code == 0, result.output or repr(result.exception)
+        assert result.output.splitlines() == [
+            "Unknown server (103)  Last post: Unknown",
+            "alpha (102)  Last post: Unknown",
+            "Beta (101)  Last post: 2026-12-06T01:02:03+00:00",
+        ]
+
+    def test_status_does_not_create_or_migrate_the_database(self, tmp_path, monkeypatch):
+        path = tmp_path / "hyperscout.db"
+        monkeypatch.setattr(database, "DATABASE_PATH", path)
+        runner = CliRunner()
+
+        result = runner.invoke(cli, ["status"])
+        assert result.exit_code == 0, result.output or repr(result.exception)
+        assert "No installed servers recorded" in result.output
+        assert not path.exists()
+
+        with closing(sqlite3.connect(path)) as connection:
+            connection.execute("CREATE TABLE guilds (guild_id TEXT, destination_channel_id TEXT)")
+        result = runner.invoke(cli, ["status"])
+        assert result.exit_code == 0, result.output or repr(result.exception)
+        assert "No installed servers recorded" in result.output
+        with closing(sqlite3.connect(path)) as connection:
+            assert connection.execute("SELECT name FROM sqlite_schema").fetchall() == [("guilds",)]
+
     def test_set_and_delete_persist_the_guild_configuration(
         self, tmp_path, monkeypatch
     ):
