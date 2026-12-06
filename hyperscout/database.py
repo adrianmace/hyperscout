@@ -1,6 +1,7 @@
-import aiosqlite as sqlite3
 import os
-from typing import List, Tuple, Optional
+from typing import cast
+
+import aiosqlite as sqlite3
 
 DATABASE_PATH = os.getenv('HYPERSCOUT_DATABASE_PATH', '/data/hyperscout.db')
 
@@ -45,14 +46,25 @@ async def delete_guild(guild_id: str):
         await conn.execute('DELETE FROM guilds WHERE guild_id = ?', (guild_id,))
         await conn.commit()
 
-async def get_all_guilds() -> List[Tuple[str, str, int, int]]:
+async def get_all_guilds() -> list[tuple[str, str, int, int]]:
     """Retrieves all guild configurations from the database."""
-    async with sqlite3.connect(DATABASE_PATH) as conn:
-        async with conn.execute('SELECT guild_id, destination_channel_id, spam_protection_minutes, delete_after_minutes FROM guilds') as cursor:
-            return await cursor.fetchall()
+    async with (
+        sqlite3.connect(DATABASE_PATH) as conn,
+        conn.execute(
+            "SELECT guild_id, destination_channel_id, spam_protection_minutes, delete_after_minutes FROM guilds"
+        ) as cursor,
+    ):
+        return cast(list[tuple[str, str, int, int]], await cursor.fetchall())
 
-async def get_guild_by_id(guild_id: int) -> Optional[Tuple[str, str, int, int]]:
+
+async def get_guild_by_id(guild_id: int) -> tuple[str, str, int, int] | None:
     """Retrieves a single guild configuration by its ID."""
-    async with sqlite3.connect(DATABASE_PATH) as conn:
-        async with conn.execute('SELECT guild_id, destination_channel_id, spam_protection_minutes, delete_after_minutes FROM guilds WHERE guild_id = ?', (str(guild_id),)) as cursor:
-            return await cursor.fetchone()
+    async with (
+        sqlite3.connect(DATABASE_PATH) as conn,
+        conn.execute(
+            "SELECT guild_id, destination_channel_id, spam_protection_minutes, delete_after_minutes "
+            "FROM guilds WHERE guild_id = ?",
+            (str(guild_id),),
+        ) as cursor,
+    ):
+        return cast(tuple[str, str, int, int] | None, await cursor.fetchone())

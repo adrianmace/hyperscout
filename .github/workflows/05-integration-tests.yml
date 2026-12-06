@@ -24,8 +24,17 @@ jobs:
         with:
           version: "0.13.13"
 
-      - name: Run Python tests
-        run: uv run --locked python -m unittest discover -s tests -v
+      - name: Lint with Ruff
+        run: uv run --locked ruff check .
+
+      - name: Type-check with ty
+        run: uv run --locked ty check
+
+      - name: Run pytest with branch coverage
+        run: uv run --locked coverage run -m pytest
+
+      - name: Require 100% coverage
+        run: uv run --locked coverage report
 
   container-build:
     runs-on: ubuntu-latest

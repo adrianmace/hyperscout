@@ -1,5 +1,6 @@
 import discord
 from discord.ext import commands
+
 from hyperscout.tracing import get_tracer
 
 tracer = get_tracer(__name__)
