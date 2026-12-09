@@ -1,4 +1,4 @@
-FROM python:3.15-trixie@sha256:9cc0e46d7d90c646f7bf5083c955ca4d7f844ce747aee9fa1784f9d99b8881b4 AS builder
+FROM python:3.15-trixie@sha256:c2348d57e3335b6e230af244e59cd0ec34401214ce3753250310ef493e57e3da AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /uvx /bin/
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
 
