@@ -8,6 +8,7 @@ from .database import (
     get_installed_guilds,
     initialize_database,
 )
+from .web import standalone
 
 
 @click.group()
@@ -51,6 +52,12 @@ def status():
             )
 
     asyncio.run(main())
+
+
+@cli.command()
+def web():
+    """Run the management UI without connecting to Discord."""
+    asyncio.run(standalone())
 
 
 if __name__ == '__main__':

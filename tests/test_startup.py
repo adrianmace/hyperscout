@@ -11,6 +11,7 @@ with patch("hyperscout.tracing.setup_tracing"):
 class TestStartup:
     @pytest.fixture(autouse=True)
     def startup_mocks(self, monkeypatch):
+        monkeypatch.setattr(main, "management", MagicMock())
         self.initialize = AsyncMock()
         monkeypatch.setattr(main, "initialize_database", self.initialize)
         self.migrate = AsyncMock()

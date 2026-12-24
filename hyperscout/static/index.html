@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hyperscout · Servers</title>
+<link rel="icon" href="/static/hyperscout.svg"><link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap"><strong><img src="/static/hyperscout.svg" alt="">Hyperscout</strong>
+<nav><a href="#servers"><i data-icon="server"></i>Servers</a><a href="#activity"><i data-icon="pulse"></i>Activity</a></nav>
+<span id="status">Connecting</span></div></header>
+<main class="wrap">
+<section><div><h1>Servers</h1><p id="intro">Manage voice notifications for your Discord servers.</p></div>
+<button class="primary" id="add"><i data-icon="plus"></i>Add server</button></section>
+<div class="metrics">
+<article><i data-icon="server"></i><div>Total servers<b>—</b></div></article>
+<article><i data-icon="check"></i><div>Configured<b>—</b></div></article>
+<article><i data-icon="clock"></i><div>Pending setup<b>—</b></div></article>
+</div>
+<div class="panel">
+<div class="tools"><label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="Search servers..." aria-label="Search servers"></label>
+<label class="filter"><i data-icon="filter"></i><select id="filter" aria-label="Filter by status"><option>All statuses</option><option>Configured</option><option>Pending setup</option></select></label>
+<button id="refresh" title="Refresh servers" aria-label="Refresh servers"><i data-icon="refresh"></i></button></div>
+<div id="columns" class="row"></div><div id="list"></div>
+<div id="empty" hidden>
+<div class="orbit"><img src="/static/hyperscout.svg" alt=""><span>✦</span><span>✦</span><span>✦</span></div>
+<h2></h2><p></p><button id="action"></button>
+</div>
+<footer></footer>
+</div>
+</main>
+<dialog><form>
+<section><h2>Add server</h2><button type="button" id="close" aria-label="Close"><i data-icon="plus"></i></button></section>
+<div id="fields">
+<p>Copy IDs in Discord with Developer Mode enabled. <a href="https://discord.com/oauth2/authorize?client_id=1400445564264648796" target="_blank" rel="noopener">Invite Hyperscout ↗</a></p>
+<label>Server ID<input name="server" required pattern="[1-9][0-9]{0,18}" inputmode="numeric"></label>
+<label>Destination text channel ID<input name="channel" required pattern="[1-9][0-9]{0,18}" inputmode="numeric"></label>
+<label>Spam protection<select name="spam"><option value="0">Disabled</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select></label>
+<label>Delete notifications after<select name="deletion"><option value="1440">1 day</option><option value="2880">2 days</option><option value="4320">3 days</option><option value="0">Never</option></select></label>
+</div>
+<p id="confirm" hidden></p><p id="error" role="alert"></p>
+<div class="buttons"><button type="button" id="remove">Remove</button><button type="button" id="cancel">Cancel</button><button class="primary" id="save">Save changes</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

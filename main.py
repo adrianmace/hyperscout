@@ -8,6 +8,7 @@ from hyperscout.bot import HyperscoutBot
 from hyperscout.cli import cli
 from hyperscout.database import initialize_database, migrate_schema
 from hyperscout.tracing import get_tracer, setup_tracing
+from hyperscout.web import management
 
 # Configure tracing
 setup_tracing()
@@ -40,20 +41,21 @@ async def start_bot():
         if filename.endswith('.py') and not filename.startswith('__'):
             await bot.load_extension(f'hyperscout.cogs.{filename[:-3]}')
 
-    try:
-        with tracer.start_as_current_span("startup"):
-            await bot.start(bot_token)
-    except discord.errors.LoginFailure as e:
-        with tracer.start_as_current_span("login_failure") as span:
-            span.record_exception(e)
-    except Exception as e:  # noqa: BLE001 - Record unexpected startup failures before shutting down.
-        with tracer.start_as_current_span("unexpected_error") as span:
-            span.record_exception(e)
-    finally:
-        if not bot.is_closed():
-            await bot.close()
-        with tracer.start_as_current_span("shutdown"):
-            pass
+    async with management(bot):
+        try:
+            with tracer.start_as_current_span("startup"):
+                await bot.start(bot_token)
+        except discord.errors.LoginFailure as e:
+            with tracer.start_as_current_span("login_failure") as span:
+                span.record_exception(e)
+        except Exception as e:  # noqa: BLE001 - Record unexpected startup failures before shutting down.
+            with tracer.start_as_current_span("unexpected_error") as span:
+                span.record_exception(e)
+        finally:
+            if not bot.is_closed():
+                await bot.close()
+            with tracer.start_as_current_span("shutdown"):
+                pass
 
 def main():
     # If there are command-line arguments, assume it's a CLI command.
