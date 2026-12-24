@@ -8,7 +8,6 @@
 </head>
 <body>
 <header><div class="wrap"><strong><img src="/static/hyperscout.svg" alt="">Hyperscout</strong>
-<nav><a href="#servers"><i data-icon="server"></i>Servers</a><a href="#activity"><i data-icon="pulse"></i>Activity</a></nav>
 <span id="status">Connecting</span></div></header>
 <main class="wrap">
 <section><div><h1>Servers</h1><p id="intro">Manage voice notifications for your Discord servers.</p></div>
@@ -21,6 +20,8 @@
 <div class="panel">
 <div class="tools"><label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="Search servers..." aria-label="Search servers"></label>
 <label class="filter"><i data-icon="filter"></i><select id="filter" aria-label="Filter by status"><option>All statuses</option><option>Configured</option><option>Pending setup</option></select></label>
+<label class="filter mobile-sort"><select id="sort" aria-label="Sort by"><option disabled selected>Sort by</option></select></label>
+<button id="direction">Asc ↑</button>
 <button id="refresh" title="Refresh servers" aria-label="Refresh servers"><i data-icon="refresh"></i></button></div>
 <div id="columns" class="row"></div><div id="list"></div>
 <div id="empty" hidden>

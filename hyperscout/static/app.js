@@ -1,7 +1,6 @@
 const $ = selector => document.querySelector(selector);
 const paths = {
   server: "M5 3H19Q21 3 21 5V9Q21 11 19 11H5Q3 11 3 9V5Q3 3 5 3ZM5 13H19Q21 13 21 15V19Q21 21 19 21H5Q3 21 3 19V15Q3 13 5 13ZM7 7H8M7 17H8",
-  pulse: "M2 12H7L10 3L14 21L17 12H22",
   plus: "M5 12H19M12 5V19",
   check: "M22 12A10 10 0 1 1 12 2Q15 2 17 3M8 11L12 15L22 5",
   clock: "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 14",
@@ -36,30 +35,82 @@ function resetFilters() {
   render();
 }
 
+const serverName = s => s.name || (s.installed ? "Unknown server" : "Unsynced server");
+const statusLabel = s => s.channel ? "Configured" : "Pending setup";
+const columns = [
+  {label: "Server", value: serverName},
+  {label: "Destination channel", value: s => s.channel},
+  {label: "Status", value: statusLabel},
+  {label: "Last post", value: s => s.last, newestFirst: true}
+];
+const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
+let sortColumn = columns[0], descending = false;
+
+function compareServers(a, b) {
+  const left = sortColumn.value(a), right = sortColumn.value(b);
+  // Keep missing channels and timestamps last in either direction.
+  if (!left || !right) return Number(Boolean(right)) - Number(Boolean(left));
+  return collator.compare(left, right) * (descending ? -1 : 1);
+}
+
+const sort = $("#sort");
+function setSort(column, reverse) {
+  sortColumn = column;
+  descending = reverse;
+  sort.value = column.label;
+  updateHeaders();
+  render();
+}
+
+sort.onchange = () => {
+  const column = columns.find(item => item.label === sort.value);
+  setSort(column, !!column.newestFirst);
+};
+$("#direction").onclick = () => setSort(sortColumn, !descending);
+
+function updateHeaders() {
+  const direction = descending ? "descending" : "ascending";
+  $("#direction").textContent = descending ? "Desc ↓" : "Asc ↑";
+  $("#direction").setAttribute("aria-label", `Sorted ${direction}. Reverse order`);
+  columns.forEach(column => {
+    const active = sortColumn === column;
+    column.arrow.textContent = active ? (descending ? "↓" : "↑") : "↕";
+    column.button.classList.toggle("active", active);
+    column.button.setAttribute("aria-label", active
+      ? `${column.label}, sorted ${direction}. Reverse order`
+      : `Sort by ${column.label}`);
+  });
+}
+
+columns.forEach(column => {
+  sort.add(new Option(column.label === "Destination channel" ? "Channel" : column.label, column.label));
+  const button = element("button", column.label);
+  const arrow = element("span", "");
+  arrow.setAttribute("aria-hidden", "true");
+  button.append(arrow);
+  button.onclick = () => setSort(column, sortColumn === column ? !descending : !!column.newestFirst);
+  column.button = button;
+  column.arrow = arrow;
+  $("#columns").append(button);
+});
+$("#columns").append(element("span", "Actions"));
+updateHeaders();
+
 function render() {
-  const activity = location.hash === "#activity";
-  const title = activity ? "Activity" : "Servers";
-  document.title = "Hyperscout · " + title;
-  $("h1").textContent = title;
-  $("#intro").textContent = activity ? "Latest voice notification per server, shown in local time." : "Manage voice notifications for your Discord servers.";
-  $("#add").hidden = activity;
-  document.querySelectorAll("nav a").forEach(link => link.classList.toggle("active", link.hash === "#" + title.toLowerCase()));
   const count = servers.filter(s => s.channel).length;
   document.querySelectorAll("article b").forEach((node, i) => {
     node.textContent = failed ? "—" : [servers.length, count, servers.length-count][i];
   });
-  const headers = ["Server", "Destination channel", "Status", "Last post", "Actions"];
-  $("#columns").replaceChildren(...headers.map(label => element("span", label)));
   const query = $("#query").value.toLowerCase().trim();
   const filter = $("#filter").selectedIndex;
-  const source = activity ? servers.filter(s => s.last).sort((a,b) => b.last.localeCompare(a.last)) : servers;
-  const matches = source.filter(s => (!filter || Boolean(s.channel) === (filter === 1)) &&
+  const matches = servers.filter(s => (!filter || Boolean(s.channel) === (filter === 1)) &&
     [s.name, s.id, s.channel].some(value => value?.toLowerCase().includes(query)));
+  matches.sort(compareServers);
   $("#list").replaceChildren(...matches.map(s => {
     const row = element("div", "", "row");
-    const name = element("div", s.name || (s.installed ? "Unknown server" : "Unsynced server"));
+    const name = element("div", serverName(s));
     name.append(element("small", s.id));
-    const status = s.channel ? element("em","Configured","configured") : element("em","Pending setup","pending");
+    const status = element("em", statusLabel(s), s.channel ? "configured" : "pending");
     const button = element("button", s.channel ? "Edit" : "Set up");
     button.onclick = () => edit(s);
     row.append(name, element("span", s.channel ? "# " + s.channel : "—"), status,
@@ -69,15 +120,14 @@ function render() {
   $("#empty").hidden = matches.length > 0;
   const [heading, hint, action, handler] = failed ?
     ["Unable to load servers", "Check your connection and try again.", "Retry", refresh] :
-    source.length ? ["No matching servers", "Try a different search or status.", "Clear filters", resetFilters] :
-    activity ? ["No activity yet", "Latest posts will appear here after Hyperscout sends a notification.", "View servers", () => location.hash = "#servers"] :
+    servers.length ? ["No matching servers", "Try a different search or status.", "Clear filters", resetFilters] :
     ["No servers yet", "Add your first server to start managing voice notifications.", "Add server", () => edit()];
   $("#empty h2").textContent = heading;
   $("#empty p").textContent = hint;
   $("#action").textContent = action;
-  if (!failed && !source.length && !activity) $("#action").prepend($("#add i").cloneNode(true));
+  if (!failed && !servers.length) $("#action").prepend($("#add i").cloneNode(true));
   $("#action").onclick = handler;
-  $("footer").textContent = failed ? "Data unavailable" : `Showing ${matches.length} of ${source.length} server${source.length === 1 ? "" : "s"}`;
+  $("footer").textContent = failed ? "Data unavailable" : `Showing ${matches.length} of ${servers.length} server${servers.length === 1 ? "" : "s"}`;
 }
 
 async function refresh() {
@@ -159,6 +209,5 @@ $("#add").onclick = () => edit();
 $("#refresh").onclick = async () => { await refresh(); if (!failed) notify("Servers refreshed"); };
 $("#query").oninput = render;
 $("#filter").onchange = render;
-window.onhashchange = resetFilters;
 refresh();
 setInterval(() => { if (!document.hidden && !dialog.open) refresh(); }, 30000);

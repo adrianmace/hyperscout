@@ -3,14 +3,11 @@
 body,h1,h2,p{margin:0}
 .wrap{max-width:1168px;padding:0 40px;margin:auto}
 header{background:white;border-bottom:1px solid var(--line)}
-header .wrap,strong,nav,a,section,button,article,i,.tools,.search,.filter,.buttons,#status{display:flex;align-items:center}
+header .wrap,strong,section,button,article,i,.tools,.search,.filter,.buttons,#status{display:flex;align-items:center}
 header .wrap{height:74px;gap:56px}
 strong{font-size:21px;letter-spacing:-.8px;gap:10px}
 strong img{width:42px}
-nav{gap:28px;height:100%}
 a{color:var(--purple)}
-nav a{height:100%;gap:8px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;padding:3px 4px 0}
-nav a.active,nav a:hover{color:var(--purple);border-color:currentColor}
 #status{margin-left:auto;background:#f3f4f8;color:#595f74;border-radius:24px;padding:7px 12px;gap:8px;font-size:13px}
 #status:before{content:"";width:8px;height:8px;background:#9197aa;border-radius:50%}
 #status.online:before{background:#16ac82}
@@ -40,13 +37,17 @@ b{display:block;font-size:28px;color:#191c32;margin-top:5px}
 .tools label i{position:absolute;left:13px;pointer-events:none;color:var(--muted)}
 .tools input,.tools select{padding-left:40px;width:100%}
 .tools select{appearance:none;padding-right:34px}
+.mobile-sort,#direction{display:none}
 .filter:after{content:"";position:absolute;right:15px;width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;pointer-events:none}
 #refresh,#close{width:40px;padding:0}
-.row{display:grid;align-items:center;grid-template-columns:27% 25% 19% 20% 9%;padding:16px 24px;border-top:1px solid var(--line);gap:0}
+.row{display:grid;align-items:center;grid-template-columns:23% 26% 19% 20% 12%;padding:16px 24px;border-top:1px solid var(--line);gap:0}
 .row>*{overflow-wrap:anywhere;padding-right:8px}
 #columns,footer{color:var(--muted);font-size:13px}
-#columns{background:#f9fafe;font-weight:600;border-bottom:1px solid var(--line);padding-block:14px}
-.row>span:last-child{justify-self:end;padding-right:0}
+#columns{background:#f9fafe;font-weight:600;border-bottom:1px solid var(--line);padding-block:0}
+#columns button{width:100%;justify-content:flex-start;text-align:left;gap:5px;border:0;background:transparent;color:inherit;padding:0 6px 0 0;height:46px;white-space:normal}
+#columns>span{justify-self:end;padding:0}
+#columns button.active,#columns button:hover{color:var(--purple)}
+#columns button span{font-size:16px}
 .row button{justify-self:end;padding:0 12px;color:var(--purple)}
 small{display:block;color:var(--muted);margin-top:5px}
 .row em{font:13px Arial;padding:5px 9px;border-radius:16px;justify-self:start}
@@ -74,8 +75,7 @@ form input,form select{display:block;width:100%;margin-top:7px;font-weight:400}
 [hidden]{display:none!important}
 @media(max-width:760px){
 .wrap{padding:0 16px}
-header .wrap{flex-wrap:wrap;gap:0;height:auto;padding-top:14px}
-nav{order:3;width:100%;height:48px}
+header .wrap{flex-wrap:wrap;gap:0;height:64px}
 main section button{flex-shrink:0}
 main section{margin:28px 0 20px}
 h1{font-size:26px}
@@ -85,13 +85,20 @@ article{padding:12px 8px;display:block;font-size:12px}
 article i{width:32px;padding:7px;margin-bottom:10px;border-radius:9px}
 article svg{height:18px}
 b{font-size:22px}
-.tools{flex-wrap:wrap;padding:14px;gap:8px}
-.search{width:100%}
-.filter{flex:1}
+.tools{display:grid;grid-template-columns:1.25fr 1fr 22px 40px;padding:14px;gap:8px}
+.search{grid-column:1/4;width:100%}
+#refresh{grid-column:4;grid-row:1}
+#direction{display:flex;grid-column:3/5;width:100%;padding:0}
+.filter{min-width:0}
+.mobile-sort{display:flex}
+.tools select{padding-left:8px;padding-right:21px}
+.filter:after{right:11px}
+.filter i{display:none}
 #columns{display:none}
+@media(max-width:370px){.tools{padding:10px;gap:5px;font-size:12px}.tools select{padding-left:6px;padding-right:18px}.filter:after{right:9px}}
 .row{grid-template-columns:1fr auto;gap:12px;padding:16px;font-size:13px}
 .row>:first-child{grid-column:1/-1;font-weight:bold}
-.row button{grid-column:2}
+#list .row button{grid-column:2}
 .row time:before{content:"Last post · "}
 .primary{padding:0 12px}
 }
