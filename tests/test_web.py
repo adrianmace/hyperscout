@@ -48,8 +48,15 @@ async def test_dashboard(client):
     assert len(await db.get_installed_guilds()) == 1
 
 
+async def test_reverse_proxy_hostname(client):
+    headers = {"Host": "hyperscout.example.com"}
+    for path in ("/", "/static/app.js", "/api/servers"):
+        assert (await client.get(path, headers=headers)).status == 200
+    assert (await client.put(URL, json=SETTINGS, headers=headers)).status == 204
+    assert (await client.delete(URL, headers=headers)).status == 204
+
+
 async def test_bad_requests(client):
-    assert (await client.get("/", headers={"Host": "example.org"})).status == 403
     assert (await client.delete(URL, headers={"X-Hyperscout": "0"})).status == 403
     assert (await client.delete(URL + "x")).status == 400
     assert (
