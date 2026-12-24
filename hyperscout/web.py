@@ -23,8 +23,6 @@ def valid_id(value):
 def application(bot: HyperscoutBot | None) -> web.Application:
     @web.middleware
     async def protect(request, handler):
-        if request.host.split(":")[0] not in ("localhost", "127.0.0.1"):
-            raise web.HTTPForbidden()
         if (
             request.method in ("PUT", "DELETE")
             and request.headers.get("X-Hyperscout") != "1"

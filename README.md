@@ -33,8 +33,12 @@ The bot serves the dashboard at [http://127.0.0.1:8080](http://127.0.0.1:8080).
 **The dashboard has no authentication.** Anyone who can reach it can manage every
 server. Keep it private. The Docker example listens on all interfaces inside the
 container and publishes only to the host’s loopback interface. Use a trusted
-container network and an SSH tunnel for remote access. The dashboard accepts
-only `localhost` and `127.0.0.1` as HTTP hostnames.
+container network and an SSH tunnel for remote access.
+
+If you use Traefik, you can forward the original `Host` header. Restrict access
+at the proxy and keep port 8080 private. When Traefik runs in another container,
+set `HYPERSCOUT_WEB_HOST=0.0.0.0` on Hyperscout and route to port 8080 over a
+shared private Docker network. You can omit the host port mapping in this setup.
 
 To manage the database without starting Discord, run this instead of the bot:
 
