@@ -1,8 +1,6 @@
 import asyncio
-import base64
 import os
 import re
-import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -22,21 +20,10 @@ def valid_id(value):
     )
 
 
-def application(bot: HyperscoutBot | None, password: str) -> web.Application:
-    expected = b"Basic " + base64.b64encode(f"admin:{password}".encode())
-
+def application(bot: HyperscoutBot | None) -> web.Application:
     @web.middleware
     async def protect(request, handler):
-        if password:
-            if not secrets.compare_digest(
-                request.headers.get("Authorization", "").encode(), expected
-            ):
-                raise web.HTTPUnauthorized(
-                    headers={
-                        "WWW-Authenticate": 'Basic realm="Hyperscout", charset="UTF-8"'
-                    }
-                )
-        elif request.host.split(":")[0] not in ("localhost", "127.0.0.1"):
+        if request.host.split(":")[0] not in ("localhost", "127.0.0.1"):
             raise web.HTTPForbidden()
         if (
             request.method in ("PUT", "DELETE")
@@ -111,11 +98,11 @@ def application(bot: HyperscoutBot | None, password: str) -> web.Application:
 
 @asynccontextmanager
 async def management(bot=None):
-    password = os.getenv("HYPERSCOUT_WEB_PASSWORD", "")
-    runner = web.AppRunner(application(bot, password))
+    host = os.getenv("HYPERSCOUT_WEB_HOST") or "127.0.0.1"
+    runner = web.AppRunner(application(bot))
     await runner.setup()
     try:
-        await web.TCPSite(runner, "0.0.0.0" if password else "127.0.0.1", 8080).start()
+        await web.TCPSite(runner, host, 8080).start()
         yield
     finally:
         await runner.cleanup()

@@ -18,7 +18,7 @@ URL = "/api/servers/111"
 async def client(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DATABASE_PATH", tmp_path / "test.db")
     await db.initialize_database()
-    async with TestClient(TestServer(application(None, "")), headers=HEADERS) as client:
+    async with TestClient(TestServer(application(None)), headers=HEADERS) as client:
         yield client
 
 
@@ -66,23 +66,23 @@ async def test_bad_requests(client):
     assert not await db.get_all_guilds()
 
 
-async def test_authenticated_bot(client):
+async def test_connected_bot(client):
     bot = MagicMock()
     bot.is_ready.return_value = True
     guild = bot.get_guild.return_value
-    async with TestClient(TestServer(application(bot, "test"))) as protected:
-        assert (await protected.get("/api/servers")).status == 401
-        headers = {**HEADERS, "Authorization": "Basic YWRtaW46dGVzdA=="}
-        assert (await protected.get("/api/servers", headers=headers)).status == 200
+    async with TestClient(TestServer(application(bot)), headers=HEADERS) as dashboard:
+        response = await dashboard.get("/api/servers")
+        assert response.status == 200
+        assert (await response.json())["connected"] is True
         guild.text_channels = [MagicMock(id=333)]
-        assert (await protected.put(URL, json=SETTINGS, headers=headers)).status == 400
+        assert (await dashboard.put(URL, json=SETTINGS)).status == 400
         guild.text_channels.append(MagicMock(id=222))
-        assert (await protected.put(URL, json=SETTINGS, headers=headers)).status == 204
+        assert (await dashboard.put(URL, json=SETTINGS)).status == 204
 
 
-@pytest.mark.parametrize("password,host", [("", "127.0.0.1"), ("test", "0.0.0.0")])
-def test_standalone(tmp_path, monkeypatch, password, host):
-    monkeypatch.setenv("HYPERSCOUT_WEB_PASSWORD", password)
+@pytest.mark.parametrize("host", ["", "0.0.0.0"])
+def test_standalone(tmp_path, monkeypatch, host):
+    monkeypatch.setenv("HYPERSCOUT_WEB_HOST", host)
     monkeypatch.setattr(db, "DATABASE_PATH", tmp_path / "test.db")
     with (
         patch("hyperscout.web.web.TCPSite") as site,
@@ -91,5 +91,5 @@ def test_standalone(tmp_path, monkeypatch, password, host):
         site.return_value.start = AsyncMock()
         result = CliRunner().invoke(cli, ["web"])
         assert result.exit_code == 0, repr(result.exception)
-        assert site.call_args.args[1:] == (host, 8080)
+        assert site.call_args.args[1:] == (host or "127.0.0.1", 8080)
         site.return_value.start.assert_awaited_once()

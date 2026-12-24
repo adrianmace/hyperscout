@@ -6,13 +6,13 @@ Inspired by Dan Petrolito's brilliant article on how he [changed his friend grou
 
 ## Getting Started
 
-Export a strong `HYPERSCOUT_WEB_PASSWORD` in your shell to enable the dashboard through Docker, then run the bot with the following command.
+Run the bot and publish the dashboard on the Docker host’s loopback interface.
 
 ```bash
 docker run -d \
   --name 'hyperscout' \
   -p 127.0.0.1:8080:8080 \
-  -e HYPERSCOUT_WEB_PASSWORD \
+  -e HYPERSCOUT_WEB_HOST=0.0.0.0 \
   -e HYPERSCOUT_BOT_TOKEN="your_bot_token" \
   -e HYPERSCOUT_DATABASE_PATH="/data/hyperscout.db" \
   -v './data:/data' \
@@ -25,15 +25,16 @@ docker run -d \
 | --------------------------------- | ---------------------------------------------------- | --------------------- | -------- |
 | `HYPERSCOUT_BOT_TOKEN`            | The Discord bot token.                               | `None`                | True     |
 | `HYPERSCOUT_DATABASE_PATH`        | The path on disk where the database will be stored.  | `/data/hyperscout.db` | False    |
-| `HYPERSCOUT_WEB_PASSWORD` | Password for the dashboard user `admin`. Enables network binding. | Unset | Required for Docker access |
+| `HYPERSCOUT_WEB_HOST` | Dashboard bind address. | `127.0.0.1` | False |
 
 ## Management dashboard
 
 The bot serves the dashboard at [http://127.0.0.1:8080](http://127.0.0.1:8080).
-Without a web password it listens only on IPv4 loopback and trusts local users.
-With a password it listens on all IPv4 interfaces and requires HTTP Basic authentication.
-The admin can manage every server. Keep the port private and use an SSH tunnel or
-HTTPS reverse proxy for remote access. Never reuse the Discord token as the password.
+**The dashboard has no authentication.** Anyone who can reach it can manage every
+server. Keep it private. The Docker example listens on all interfaces inside the
+container and publishes only to the host’s loopback interface. Use a trusted
+container network and an SSH tunnel for remote access. The dashboard accepts
+only `localhost` and `127.0.0.1` as HTTP hostnames.
 
 To manage the database without starting Discord, run this instead of the bot:
 
