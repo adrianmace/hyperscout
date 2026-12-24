@@ -19,6 +19,7 @@ WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONPATH="/app"
 
+EXPOSE 8080
 VOLUME /data
 
 ENTRYPOINT [ "python3", "/app/main.py" ]

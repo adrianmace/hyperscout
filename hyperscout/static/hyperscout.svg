@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Hyperscout</title>
+  <g stroke="#000" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Raised arm and jacket -->
+    <path fill="#c68669" d="M360 329l31-78 59 22q24 31-22 85z"/>
+    <path fill="#66a2df" d="M277 357l79-59 80 50q-40 62-107 97z"/>
+    <path fill="#94bce6" d="M94.5 504.5C96 403 162 351 231 351s131 52 136 153.5z"/>
+    <path fill="#d5d5d5" d="M184.7 375h92v129.5h-92z"/>
+    <path d="M141.8 459.7v44.8"/>
+    <!-- Hair, ear and face -->
+    <path fill="#5b586f" d="M30 218C6 122 29 73 91 61q14-3 21-19c9-22 32-34.5 55-34.5h109c69 0 89 52 89 134L67 241z"/>
+    <path fill="#4e4b5f" stroke="none" d="M34 202C15 119 43 77 91 69q21-4 28-22c8-20 27-32 48-32h38q-57 44-81 117l-52 67z"/>
+    <circle fill="#c68669" cx="70" cy="241.5" r="46"/>
+    <path fill="#da9f81" d="M141 136h223a159 159 0 0 1 25 92 159 159 0 0 1-318 0q0-21 5-40a67 67 0 0 1 65-52z"/>
+    <path fill="#c68669" stroke="none" d="M120 147C93 157 78.5 184 78.5 228q2 81 73 129-57-84-31-210z"/>
+    <path fill="none" d="M229.5 314q20 18 39.7 0"/>
+    <!-- Headset and illuminated visor -->
+    <rect fill="#4e4b5f" x="184" y="176" width="285" height="106.6" rx="53.3"/>
+    <rect fill="#5b586f" x="260.3" y="176" width="231.2" height="106.6" rx="53.3"/>
+    <rect fill="#50dfcd" x="295.5" y="211.2" width="161" height="36.2" rx="18.1"/>
+    <path fill="#00cfb4" stroke="none" d="M329 218.7h-15.4a10.6 10.6 0 0 0 0 21.2H329q-7-10.6 0-21.2"/>
+  </g>
+</svg>

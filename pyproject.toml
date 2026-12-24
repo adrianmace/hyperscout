@@ -5,6 +5,7 @@ description = "Discord bot that notifies a text channel when people join voice c
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "aiohttp>=3.12",
     "discord-py>=2.5.2",
     "apscheduler>=3.10.4",
     "click>=8.3.1",
